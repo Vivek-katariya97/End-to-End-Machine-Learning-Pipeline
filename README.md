@@ -1,32 +1,63 @@
 # End-to-End Machine Learning Pipeline
 
-This project demonstrates a complete machine learning workflow, starting from raw data and ending with a simple interactive application for making predictions.
+A complete ML pipeline demonstrating data processing, model training, evaluation, and deployment.
 
-## What this project covers
-- Data cleaning and preprocessing on a real-world dataset  
-- Exploratory Data Analysis (EDA) to understand patterns and distributions  
-- Feature engineering to improve model performance  
-- Training and comparison of multiple machine learning models  
-- Model evaluation using appropriate performance metrics  
-- Error analysis and feature importance to understand model behavior  
+## Project Structure
 
-## Application
-A lightweight Streamlit interface is included to:
-- Make predictions using the trained model  
-- Visualize how different inputs affect model output  
+```
+├── data_processing.py   # Data cleaning and feature engineering
+├── model_training.py    # Train and compare ML models
+├── analysis.py          # Error analysis and feature importance
+├── app.py              # Streamlit interface
+├── pipeline.py         # Main pipeline script
+├── data.csv            # Sample dataset
+└── requirements.txt
+```
 
-## Why I built this
-The goal of this project was to practice building an ML solution end to end, not just training a model. It focuses on understanding data, choosing the right model, evaluating results properly, and explaining model limitations.
+## Features
 
-## Tech stack
-- Python  
-- Pandas, NumPy  
-- scikit-learn  
-- Streamlit  
+- **Data Processing**: Cleaning, EDA, feature engineering
+- **Model Training**: Logistic Regression, Decision Tree, Random Forest
+- **Evaluation**: Accuracy, Precision, Recall, F1 Score
+- **Analysis**: Error analysis and feature importance
+- **Demo Interface**: Streamlit app for predictions
 
-## How to run
-Install dependencies and run the app:
+## Usage
 
+Install dependencies:
 ```bash
 pip install -r requirements.txt
+```
+
+Run the pipeline:
+```bash
+python pipeline.py
+```
+
+Launch Streamlit app:
+```bash
 streamlit run app.py
+```
+
+## Pipeline Steps
+
+1. Load and explore data
+2. Clean data (handle missing values, duplicates)
+3. Feature engineering (normalization)
+4. Split train/test data
+5. Train multiple models
+6. Evaluate and compare models
+7. Select best model
+8. Analyze errors
+9. Check feature importance
+10. Save best model
+
+## Models Compared
+
+- Logistic Regression
+- Decision Tree
+- Random Forest
+
+## Author
+
+Built to demonstrate end-to-end ML workflow and model deployment.
