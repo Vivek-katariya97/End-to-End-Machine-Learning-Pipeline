@@ -8,6 +8,7 @@ REPORT_DIR = Path(os.getenv("REPORT_DIR", ROOT / "reports"))
 
 # Online Shoppers Purchasing Intention, UCI Machine Learning Repository, CC BY 4.0.
 DATA_URL = "https://archive.ics.uci.edu/static/public/468/data.csv"
+DATA_SHA256 = "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9"
 
 TARGET = "Revenue"
 NUMERIC = [

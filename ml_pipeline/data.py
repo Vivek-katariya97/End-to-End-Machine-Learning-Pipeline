@@ -1,18 +1,22 @@
 """Download, validate and clean the dataset."""
 
+import hashlib
 import urllib.request
 from pathlib import Path
 
 import pandas as pd
 
-from ml_pipeline.config import CATEGORICAL, DATA_FILE, DATA_URL, NUMERIC, TARGET
+from ml_pipeline.config import CATEGORICAL, DATA_FILE, DATA_SHA256, DATA_URL, NUMERIC, TARGET
 
 
 def download(path: Path = DATA_FILE) -> Path:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(DATA_URL, timeout=60) as response:
-            path.write_bytes(response.read())
+            content = response.read()
+        if hashlib.sha256(content).hexdigest() != DATA_SHA256:
+            raise ValueError("The downloaded dataset differs from the one this project was built on")
+        path.write_bytes(content)
     return path
 
 

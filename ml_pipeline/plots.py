@@ -57,7 +57,7 @@ def roc_curves(curves: dict, path: Path):
 
 def importance(values: pd.Series, path: Path, top: int = 10):
     values = values.sort_values().tail(top)
-    fig, ax = _axes("What the model relies on (drop in test ROC-AUC when shuffled)", 7.5, 4.5)
+    fig, ax = _axes("Drop in test ROC-AUC when a column is shuffled", 7.5, 4.5)
     bars = ax.barh(values.index, values, height=0.55, color=BLUE)
     ax.bar_label(bars, fmt="%.3f", color=INK, fontsize=9, padding=4)
     ax.set_xticks([])

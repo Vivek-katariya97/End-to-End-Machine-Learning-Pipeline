@@ -94,7 +94,7 @@ def metrics(y, probabilities, threshold: float) -> dict:
     return {name: round(float(v), 4) for name, v in values.items()}
 
 
-def train(df: pd.DataFrame, artifact_dir: Path = ARTIFACT_DIR, report_dir: Path = REPORT_DIR, n_iter: int = 12):
+def train(df: pd.DataFrame, artifact_dir: Path = ARTIFACT_DIR, report_dir: Path = REPORT_DIR, n_iter: int = 10):
     X, y = df.drop(columns=TARGET), df[TARGET]
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=SEED)
     folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
@@ -108,7 +108,7 @@ def train(df: pd.DataFrame, artifact_dir: Path = ARTIFACT_DIR, report_dir: Path 
     tuned, comparison, curves = {}, {}, {}
     for name, (model, grid) in candidates().items():
         search = RandomizedSearchCV(
-            build(model), grid, n_iter=min(n_iter, 10), scoring="roc_auc", cv=folds, random_state=SEED, n_jobs=-1
+            build(model), grid, n_iter=n_iter, scoring="roc_auc", cv=folds, random_state=SEED, n_jobs=-1
         ).fit(X_train, y_train)
         tuned[name] = search.best_estimator_
         probabilities = out_of_fold(tuned[name])
