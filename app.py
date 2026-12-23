@@ -1,74 +1,59 @@
-import streamlit as st
+"""Streamlit demo: score a shopping session and see how the model was chosen."""
+
+import json
+
+import joblib
 import pandas as pd
-import numpy as np
-from model_training import load_model
-from analysis import get_feature_importance
+import streamlit as st
 
+from ml_pipeline.config import ARTIFACT_DIR, CATEGORICAL, NUMERIC, REPORT_DIR
 
-st.set_page_config(page_title="ML Model Demo", layout="wide")
+st.set_page_config(page_title="Purchase Prediction", page_icon="🛒", layout="wide")
+st.title("Will this shopping session end in a purchase?")
 
-st.title("Machine Learning Model Predictions")
-st.write("Simple interface to test model predictions")
+model_file = ARTIFACT_DIR / "model.joblib"
+if not model_file.exists():
+    st.error("No trained model found. Run `python -m ml_pipeline.train` first.")
+    st.stop()
 
 
 @st.cache_resource
-def load_trained_model():
-    try:
-        model = load_model('best_model.pkl')
-        return model
-    except:
-        st.error("Model file not found. Please train the model first.")
-        return None
+def load_model(path, modified):  # `modified` refreshes the cache after retraining
+    return joblib.load(path)
 
 
-model = load_trained_model()
+saved = load_model(model_file, model_file.stat().st_mtime)
+report = json.loads((REPORT_DIR / "metrics.json").read_text(encoding="utf-8"))
+predict_tab, results_tab = st.tabs(["Predict", "How good is it?"])
 
-if model:
-    st.sidebar.header("Model Information")
-    st.sidebar.write(f"Model Type: {type(model).__name__}")
-    
-    st.header("Make Predictions")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        feature_1 = st.number_input("Feature 1", value=0.0)
-        feature_2 = st.number_input("Feature 2", value=0.0)
-    
-    with col2:
-        feature_3 = st.number_input("Feature 3", value=0.0)
-        feature_4 = st.number_input("Feature 4", value=0.0)
-    
-    if st.button("Predict"):
-        input_data = np.array([[feature_1, feature_2, feature_3, feature_4]])
-        
-        prediction = model.predict(input_data)
-        
-        if hasattr(model, 'predict_proba'):
-            probabilities = model.predict_proba(input_data)
-            
-            st.success(f"Prediction: {prediction[0]}")
-            
-            st.write("Prediction Probabilities:")
-            prob_df = pd.DataFrame(
-                probabilities,
-                columns=[f"Class {i}" for i in range(probabilities.shape[1])]
+with predict_tab:
+    with st.form("session"):
+        columns = st.columns(3)
+        session = {}
+        for i, name in enumerate(NUMERIC):
+            session[name] = columns[i % 3].number_input(
+                name, min_value=0.0, max_value=float(saved["maximums"][name]),
+                value=float(saved["defaults"][name]), format="%.3f",
             )
-            st.dataframe(prob_df)
-        else:
-            st.success(f"Prediction: {prediction[0]}")
-    
-    st.header("Model Insights")
-    
-    if hasattr(model, 'feature_importances_'):
-        st.subheader("Feature Importance")
-        
-        feature_names = [f"Feature {i+1}" for i in range(len(model.feature_importances_))]
-        importance_df = get_feature_importance(model, feature_names)
-        
-        if importance_df is not None:
-            st.bar_chart(importance_df.set_index('feature')['importance'])
-            st.dataframe(importance_df)
+        for i, name in enumerate(CATEGORICAL):
+            options = saved["options"][name]
+            session[name] = columns[i % 3].selectbox(name, options, index=options.index(saved["common"][name]))
+        submitted = st.form_submit_button("Predict", type="primary")
 
-else:
-    st.warning("Please run the training pipeline first to generate the model.")
+    if submitted:
+        probability = float(saved["pipeline"].predict_proba(pd.DataFrame([session]))[0, 1])
+        st.metric("Model score", f"{probability:.0%}")
+        if probability >= saved["threshold"]:
+            st.success("Likely to buy")
+        else:
+            st.info("Unlikely to buy")
+        st.caption(f"Sessions scoring {saved['threshold']:.0%} or more are predicted to buy.")
+
+with results_tab:
+    st.subheader(f"Chosen model: {report['best_model']}")
+    for column, (name, value) in zip(st.columns(4), report["test"].items()):
+        column.metric(f"Test {name.replace('_', ' ')}", f"{value:.3f}")
+    st.dataframe(pd.DataFrame(report["cross_validation"]).T.drop(columns="params").astype(float).round(3))
+    left, right = st.columns(2)
+    left.image(str(REPORT_DIR / "roc_curves.png"))
+    right.image(str(REPORT_DIR / "feature_importance.png"))
